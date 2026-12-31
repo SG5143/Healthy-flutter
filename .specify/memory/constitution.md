@@ -1,50 +1,91 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+<!--
+동기화 영향 보고서 (커밋 전 검토용)
+- 버전 변경: 1.0.0 → 1.0.1 (스키마 초기 버전 및 마이그레이션 적용 범위 명확화)
+- 수정된 핵심 원칙: 없음
+- 수정된 섹션: 기술 및 구현 제약, 개발 및 검증 절차
+- 추가된 섹션: 없음
+- 삭제된 섹션: 없음
+- 후속 TODO: 없음
+-->
 
-## Core Principles
+# 알약 정보 Flutter 앱 헌법
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+## 핵심 원칙
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+### I. 기능 중심 MVVM
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+- Feature-First MVVM 아키텍처를 적용하며 상태 관리와 의존성 주입에는 Provider를, 로컬 데이터베이스에는 Drift를 사용해야 한다.
+- 기능별 구현은 `lib/features/<feature>/`에 배치하고 공통 구현은 `lib/core/`, `lib/shared/`에 배치해야 한다.
+- 화면은 UI 렌더링과 사용자 입력 전달을 담당해야 한다. 상태 관리와 기능 로직은 ViewModel에 두고, ViewModel은 Repository를 통해 데이터에 접근해야 한다.
+- Repository는 로컬 DB 및 서버 데이터 접근과 데이터 동기화를 담당해야 한다. 화면에서 DB나 API를 직접 호출해서는 안 된다.
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+이 원칙은 기능별 책임을 명확히 하고 핵심 로직을 화면과 독립적으로 검증할 수 있도록 한다.
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+### II. 오프라인 우선 저장과 재전송
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+- 개인 약 및 복용 기록의 생성·수정·삭제는 서버 연결 여부와 관계없이 기기에 우선 저장해야 한다.
+- 서버에 반영되지 않은 모든 생성·수정·삭제 및 이미지 변경 의도는 앱 종료나 재시도 실패 후에도 복구할 수 있도록 영속적으로 보존해야 한다.
+- 네트워크 복구 또는 동기화 재시도 시 미전송 변경을 다시 전송해야 한다. 부모 데이터 등록 등 선행 작업이 완료된 후 종속 데이터를 전송해야 한다.
+- 동일 변경의 재전송으로 중복 생성이나 중복 복용 집계가 발생하지 않도록 해야 한다. 여러 데이터의 일관성을 유지해야 하는 로컬 변경은 트랜잭션으로 처리해야 한다.
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+### III. 삭제 및 충돌 처리
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+- 삭제는 삭제 표시로 기록하고 화면 조회에서 제외해야 한다. 서버에 반영되었음이 확인되기 전까지 해당 삭제 표시와 재전송에 필요한 식별자를 물리 삭제해서는 안 된다.
+- 서버에서 내려받은 데이터에는 로컬의 미전송 생성·수정·삭제를 덮어쓰거나 취소할 권한이 없다. 증분 동기화와 전체 동기화 모두 이 원칙을 적용해야 한다.
+- 로컬 삭제 표시가 있는 항목을 서버의 활성 데이터로 복원해서는 안 된다.
+- 서버 삭제와 로컬 미전송 수정처럼 충돌하는 변경은 보존해야 하며, 해결과 서버 반영이 확인되기 전까지 변경을 유실해서는 안 된다.
+- 복용 종료와 데이터 삭제는 별개의 상태로 관리해야 한다. 복용 종료는 기존 복용 이력을 유지해야 한다.
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+### IV. UTC 저장·전송과 KST 처리
 
-## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
+- 절대 시각은 UTC로 저장하고 전송해야 한다. 문자열을 사용하는 통신에서는 시간대가 명시된 ISO 8601 UTC 형식을 사용해야 한다.
+- 사용자에게 표시하는 시각과 오늘 복용 여부, 날짜별 기록, 주간 통계 등 날짜 경계 계산에는 한국 표준시(KST, Asia/Seoul)를 사용해야 한다.
+- 기기 시간대가 변경되어도 동일한 절대 시각의 한국 날짜와 표시 시각은 일관되어야 한다.
+- 반복 알림과 같은 시각·요일 기반 설정은 KST 기준의 예약 규칙으로 관리해야 한다.
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+### V. 정확한 동기화 결과
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+- 동기화 성공은 해당 실행의 필수 작업과 서버 반영이 모두 확인된 경우에만 표시해야 한다.
+- 일부 작업 실패, 인증 오류 또는 선행 작업 미완료로 전송되지 않은 항목이 있는 경우 전체 성공으로 표시해서는 안 된다.
+- 진행 중, 성공, 실패, 재시도 대기 상태를 구분하고 미완료 작업 정보를 보존해야 한다.
+- 체크포인트와 증분 동기화 기준 시각은 해당 단계 또는 수신한 변경분의 처리가 완료되었을 때만 갱신해야 한다.
+
+### VI. 인증 정보 및 개인정보 보호
+
+- 인증 정보, 비밀번호, 액세스 토큰과 갱신 토큰, 세션 쿠키 및 개인정보를 로그에 남겨서는 안 된다.
+- 네트워크 요청·응답 로그, 디버그 출력, 예외 메시지, 오류 수집 정보에도 동일한 규칙을 적용해야 한다.
+- 인증 정보는 안전한 저장소에서 관리하고 진단에 필요한 정보는 민감한 내용이 제거된 상태로 기록해야 한다.
+
+### VII. 핵심 로직 검증
+
+- 핵심 기능의 로직은 자동화 테스트로 검증해야 한다. 특히 인증, 개인 약·복용 기록, 동기화, 충돌·삭제, 시간대 변환, 알림 시간 계산을 테스트해야 한다.
+- 정상 동작뿐 아니라 오프라인 변경 보존, 일부 실패, 재시도, 중복 전송, 서버 반영 전 삭제 표시 유지, 한국 날짜 경계와 기기 시간대 변경을 검증해야 한다.
+- 구현 완료의 필수 조건으로 `flutter analyze`와 `flutter test`가 모두 통과해야 한다.
+
+## 기술 및 구현 제약
+
+- 프로젝트의 요구사항 기준은 `specs/`이며 기존 앱과 요구사항 간 불일치는 보고해야 한다.
+- `../old_app`은 읽기 전용 참고 자료이며 기존 코드를 복사해서는 안 된다.
+- 데이터와 동기화 구현 전 `docs/legacy/data-sync.md`를 참고해야 한다. 기존 앱의 동작과 본 헌법이 충돌하면 본 헌법의 원칙을 적용하고 관련 요구사항을 명세에 반영해야 한다.
+- 새 앱은 Drift 스키마 버전 1부터 시작해야 한다. 기존 앱(`../old_app`, 스키마 버전 11)의 로컬 데이터는 이관하지 않으며, 초기 DB는 버전 1의 스키마로 생성해야 한다.
+- 마이그레이션 의무는 새 앱의 스키마 버전 1 이후 변경(1→2 및 이후 버전 상승)에 적용한다. 해당 변경에는 스키마 버전 증가, 새 앱에 이미 저장된 데이터를 보존하는 마이그레이션 및 필요한 테스트가 포함되어야 한다.
+- Drift 생성 파일(`*.g.dart`)을 직접 수정해서는 안 되며 `dart run build_runner build`로 생성해야 한다.
+- 요청 범위와 무관한 리팩터링이나 의존성 추가를 금지한다.
+
+## 개발 및 검증 절차
+
+1. 명세와 구현 계획에서 각 핵심 원칙의 적용 여부를 확인한다. 동기화 기능은 저장, 재전송, 충돌, 삭제, 시간대 및 실패 처리 조건을 명시해야 한다.
+2. 핵심 로직의 변경에는 해당 동작을 검증할 자동화 테스트를 포함해야 한다.
+3. 구현 후 `flutter analyze`와 `flutter test`를 실행하고 결과를 확인해야 한다.
+4. 초기 Drift 스키마 버전 1에서는 DB 신규 생성과 생성 코드의 일관성을 검증해야 한다. 새 앱의 버전 1 이후 스키마 변경 시에는 데이터 보존 마이그레이션과 생성 코드의 일관성을 추가 검증해야 한다.
+5. 검증 실패 또는 실행 불가 사유를 보고해야 하며 필수 검증을 통과하기 전까지 구현 완료로 표시해서는 안 된다.
+
+## 거버넌스
+
+- 본 헌법은 프로젝트의 명세, 구현 계획, 작업 목록, 구현 및 검토에 적용되는 기본 원칙이다.
+- 헌법 개정은 변경 목적과 영향받는 원칙을 문서화하고 프로젝트 소유자의 승인을 받은 후 반영해야 한다. 기존 명세나 구현을 변경해야 하는 경우 영향을 기록하고 후속 변경 계획을 수립해야 한다.
+- 헌법 버전은 시맨틱 버전 규칙을 따른다. 비호환 원칙 제거·재정의는 MAJOR, 새 원칙 추가 또는 실질적 확장은 MINOR, 의미 변화 없는 명확화와 오탈자 수정은 PATCH로 증가시킨다.
+- 명세·계획·코드 리뷰에서 헌법 준수 여부를 검토해야 한다. 위반 사항은 기록하고 해결해야 하며 헌법을 변경해야 하는 경우 정식 개정 절차를 따른다.
+- 작업별 세부 지침은 `AGENTS.md`를 따른다. 헌법과 세부 지침 간 불일치를 발견하면 프로젝트 소유자에게 보고해야 한다.
+
+**버전**: 1.0.1 | **제정일**: 2026-12-31 | **최종 개정일**: 2026-12-31
