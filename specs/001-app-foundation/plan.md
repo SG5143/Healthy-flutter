@@ -62,6 +62,7 @@ lib/
 ├── core/
 │   ├── config/app_config.dart
 │   ├── database/app_database.dart
+│   ├── database/app_database_owner.dart # 실패 연결 재생성 및 앱 범위 리소스 관리
 │   ├── database/tables/
 │   │   ├── local_medicines.dart
 │   │   ├── local_medication_logs.dart
